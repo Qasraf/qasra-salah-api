@@ -4,17 +4,17 @@
 
 ### Quran and Sunnah Research Academy, Ajmer
 
-**Prayer intervals · Past & future Hijri date lookup · Multilingual calendar information**
+**Hanafi and Jumhur prayer times · Gregorian ↔ Hijri date conversion**
 
 Free to use in your websites and applications with academy attribution.
 
-[Try the API](https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata) · [Features](#what-you-can-build-with-qasra) · [Date lookup](#past-present-and-future-date-lookup) · [Quick start](#quick-start) · [Response reference](#response-reference)
+[Try prayer times](https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata) · [Try Gregorian → Hijri](https://salah.qasra.org/calendar?date=1994-04-10) · [Try Hijri → Gregorian](https://salah.qasra.org/calendar?hijri=1414-10-28) · [Calendar guide](#past-present-and-future-date-lookup) · [Response reference](#response-reference)
 
 </div>
 
 ---
 
-QASRA Salah API is a service by **Quran and Sunnah Research Academy, Ajmer**. One request returns prayer intervals for both Hanafi and Jumhur, alongside Gregorian and estimated Hijri date information for your selected location and date.
+QASRA Salah API is a service by **Quran and Sunnah Research Academy, Ajmer**. Use `/calendar` to convert dates in either direction without coordinates. For example, **28 Shawwal 1414 AH → 10 April 1994** with `/calendar?hijri=1414-10-28`. For prayer times, send coordinates to receive both Hanafi and Jumhur intervals.
 
 | Prayer times | Calendar information | Integration |
 | --- | --- | --- |
@@ -75,7 +75,31 @@ Use `hijri=YYYY-MM-DD` with the numeric Hijri year, month, and day. For example,
 curl 'https://salah.qasra.org/calendar?hijri=1414-10-28'
 ```
 
-Read `date.gregorian` for the result, `"1994-04-10"` in this example. Both directions return the [same single-day JSON fields](#response-shapes), including Hijri month and weekday names in English, Urdu, and Arabic.
+Read `date.gregorian` for the result. This is the full response for the example above.
+
+```json
+{
+  "method": "Quran and Sunnah Research Academy, Ajmer",
+  "timezone": "Asia/Kolkata",
+  "date": {
+    "gregorian": "1994-04-10",
+    "hijri": {
+      "day": "28",
+      "month": { "number": 10, "en": "Shawwal", "ur": "شوال", "ar": "شوال" },
+      "year": "1414",
+      "weekday": { "en": "Sunday", "ar": "الأحد", "ur": "اتوار" }
+    }
+  }
+}
+```
+
+Both conversion directions return the same fields. Use `date.hijri.month.ur` to display the Hijri month in Urdu and `date.hijri.weekday.ur` for the weekday of the Gregorian result.
+
+| Parameter | Format | Example |
+| --- | --- | --- |
+| `hijri` | Four-digit Hijri year, two-digit month (01–12), two-digit day | `1414-10-28` |
+| `offset` | Optional whole-day adjustment, from `-366` to `366`. Defaults to `0`. | `offset=1` returns `1994-04-09` for the same Hijri input. |
+| `timezone` | Optional IANA timezone. Defaults to `Asia/Kolkata`. | `Asia/Kolkata` |
 
 Send one date selector per request. For example, choose either `date` or `hijri`. Invalid or unmatched Hijri dates return HTTP `400`. If you use the optional `offset`, send the same value in both directions to get back to the original date. Hijri dates are calculated estimates and may differ from local moon-sighting dates.
 
@@ -382,7 +406,7 @@ Base URL: `https://salah.qasra.org`. Daily, monthly and ranged responses share t
 | `/calendar` | Gregorian date, estimated Hijri date and weekday; no prayer timings | Not required |
 | `/timetable` | Hanafi and Jumhur prayer intervals plus date information | Required |
 
-All three endpoints accept one of these date selectors:
+Choose one date selector per request. The `hijri` selector is available on `/calendar`.
 
 | Selector | Example | Result |
 | --- | --- | --- |
@@ -412,23 +436,7 @@ Use `https://salah.qasra.org` as the base URL for these paths. `/` also accepts 
 
 ### Response shapes
 
-A single-day prayer response contains academy information, coordinates, timezone, calendar information and prayer intervals for both calculation options. A single-day calendar response contains `method`, `timezone` and `date`:
-
-```json
-{
-  "method": "Quran and Sunnah Research Academy, Ajmer",
-  "timezone": "Asia/Kolkata",
-  "date": {
-    "gregorian": "1994-04-10",
-    "hijri": {
-      "day": "28",
-      "month": { "number": 10, "en": "Shawwal", "ur": "شوال", "ar": "شوال" },
-      "year": "1414",
-      "weekday": { "en": "Sunday", "ar": "الأحد", "ur": "اتوار" }
-    }
-  }
-}
-```
+A single-day calendar response contains `method`, `timezone`, and `date`. See the [full calendar response example](#convert-a-hijri-date-to-gregorian). A single-day prayer response also contains coordinates and prayer intervals for both calculation options.
 
 Month and range requests return an envelope with `method`, `timezone`, `from`, `to`, `count` and `data`. Calendar `data` entries have the shape `{ "date": { ... } }`. Prayer `data` entries are complete daily prayer responses, and the envelope also contains `coordinates`. Dates are ordered from earliest to latest; each appears exactly once. Even a one-day `from`/`to` request returns this batch envelope.
 
