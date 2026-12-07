@@ -22,7 +22,7 @@ QASRA Salah API is a service by **Quran and Sunnah Research Academy, Ajmer**. On
 | Start and end times for each interval | Hijri month names in English, Urdu and Arabic | JSON responses |
 | Times formatted in your chosen timezone | Weekday names in English, Urdu and Arabic | Browser access with CORS |
 
-> **Calendar & timetable features:** Calendar-only lookup, monthly calendars and prayer timetables, date ranges, both date formats, Hijri offset rollover and Urdu weekdays. See the [endpoint guide](#calendar-and-timetable-endpoints).
+> **Calendar & timetable features:** Calendar-only lookup, Hijri-to-Gregorian conversion, monthly calendars and prayer timetables, date ranges, Hijri offset rollover and Urdu weekdays. See the [endpoint guide](#calendar-and-timetable-endpoints).
 
 ## What you can build with QASRA
 
@@ -99,7 +99,7 @@ A website can show today's prayer intervals, Gregorian date, estimated Hijri dat
 
 ### Date lookup scope
 
-Supply a valid Gregorian date in `YYYY-MM-DD` or `DD/MM/YYYY` format, within the supported year range `0623`–`9999`. Hijri dates are algorithmic estimates. The API accepts a Gregorian date as input; reverse lookup from a Hijri date is not provided.
+Supply a valid Gregorian date in `YYYY-MM-DD` or `DD/MM/YYYY` format, within the supported year range `0623`–`9999`. Hijri dates are algorithmic estimates. For a reverse lookup, send a numeric Hijri date to [`/calendar?hijri=1414-10-28`](https://salah.qasra.org/calendar?hijri=1414-10-28). It returns the matching Gregorian date in `date.gregorian`.
 
 ## Find the weekday for a date
 
@@ -339,6 +339,10 @@ No. Both are returned together. Select the appropriate object in your applicatio
 
 No. Coordinates specify the location; timezone controls time formatting and the selection of today when `date` is omitted.
 
+**How do I convert a Hijri date to a Gregorian date?**
+
+Send `hijri=YYYY-MM-DD` to `/calendar`. For example, `hijri=1414-10-28` (28 Shawwal 1414 AH) returns `date.gregorian: "1994-04-10"`. The result uses the same estimated calendar and `offset` as forward lookup.
+
 **Does `offset` change prayer timings?**
 
 No. It adjusts the estimated Hijri date only. Month and year boundaries are handled; see the endpoint guide below.
@@ -411,9 +415,10 @@ All three endpoints accept one of these date selectors:
 | `date` | `date=1994-04-10` or `date=10/04/1994` | One day |
 | `year` and `month` | `year=2028&month=2` | All days in that Gregorian month |
 | `from` and `to` | `from=01/04/2026&to=15/04/2026` | Inclusive date range |
+| `hijri` (calendar only) | `hijri=1414-10-28` | Gregorian date matching one estimated Hijri date |
 | No selector | — | Today in the selected timezone |
 
-Do not mix selectors. Both ends of a range are required, as are both year and month for a month request. Date ranges are limited to 366 days. Input dates must be real Gregorian dates in exactly `YYYY-MM-DD` or `DD/MM/YYYY` form; output `date.gregorian` is always normalized to `YYYY-MM-DD`.
+Do not mix selectors. Both ends of a range are required, as are both year and month for a month request. Date ranges are limited to 366 days. Gregorian inputs must use `YYYY-MM-DD` or `DD/MM/YYYY`. A reverse lookup uses numeric Hijri year, month and day in `YYYY-MM-DD` form, with an optional `offset` or `timezone`. It returns the usual single-day calendar response. Invalid dates or dates with no match in the supported range return `400`. The `date.gregorian` field always uses `YYYY-MM-DD`.
 
 The accepted Gregorian year range is `0623`–`9999`. Hijri dates are algorithmic estimates and may differ from local moon-sighting dates.
 
@@ -421,6 +426,7 @@ The accepted Gregorian year range is `0623`–`9999`. Hijri dates are algorithmi
 
 ```text
 /calendar?date=10/04/1994
+/calendar?hijri=1414-10-28
 /calendar?date=10/04/2030
 /calendar?year=2028&month=2
 /calendar?from=01/04/2026&to=15/04/2026
@@ -456,7 +462,7 @@ Month and range requests return an envelope with `method`, `timezone`, `from`, `
 
 `offset` is an integer from `-366` to `366`, default `0`. It shifts the date used for Hijri estimation by that many days, with month and year rollover. Hijri dates are estimates.
 
-`offset` affects only the estimated Hijri date; the Gregorian date, weekday and prayer timings are independent of this adjustment. Adjustments that move outside the supported Gregorian years return `400`.
+For Gregorian input, `offset` changes the estimated Hijri date while the input date, weekday and prayer timings stay fixed. For Hijri input, the offset is applied in reverse to return the Gregorian date that produces the requested Hijri date with the same offset. Adjustments that move outside the supported Gregorian years return `400`.
 
 `date.hijri.weekday` contains weekday names in English (`en`), Urdu (`ur`) and Arabic (`ar`):
 
