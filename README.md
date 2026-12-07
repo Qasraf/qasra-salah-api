@@ -47,68 +47,44 @@ QASRA brings prayer intervals and calendar information together in a single resp
 
 ## Past, present and future date lookup
 
-**“What was the Hijri date on 10 April 1994?”** and **“What could the Hijri date be on 10 April 2030?”** are both questions you can explore with this API. Set the Gregorian `date` and read the returned Hijri day, month and year. The same response includes the weekday and prayer intervals for your selected location.
+Use `GET /calendar` to convert between Gregorian and estimated Hijri dates, find the weekday, or retrieve a calendar for a month or a date range. All of these requests work without coordinates.
 
-You do not need separate requests for the Hijri date, weekday and prayer times: all are returned together.
+| What you want | Request | Result |
+| --- | --- | --- |
+| Gregorian to Hijri | [`/calendar?date=1994-04-10`](https://salah.qasra.org/calendar?date=1994-04-10) | 28 Shawwal 1414 AH |
+| Hijri to Gregorian | [`/calendar?hijri=1414-10-28`](https://salah.qasra.org/calendar?hijri=1414-10-28) | 10 April 1994 |
+| Today's date in your timezone | [`/calendar?timezone=Asia/Kolkata`](https://salah.qasra.org/calendar?timezone=Asia%2FKolkata) | One date for today in India |
+| A whole Gregorian month | [`/calendar?year=2028&month=2`](https://salah.qasra.org/calendar?year=2028&month=2) | 29 daily entries for February 2028 |
+| An inclusive date range | [`/calendar?from=2026-12-30&to=2027-01-02`](https://salah.qasra.org/calendar?from=2026-12-30&to=2027-01-02) | Four daily entries, including both endpoints |
 
-### Look up a past date
+### Convert a Gregorian date to Hijri
 
-```bash
-curl 'https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata&date=1994-04-10'
-```
-
-This request returns:
-
-| Information | Value |
-| --- | --- |
-| Gregorian date | 10 April 1994 |
-| Estimated Hijri date | 28 Shawwal 1414 |
-| Hijri month in Urdu | شوال |
-| Hijri month in Arabic | شوال |
-| Weekday | Sunday / الأحد |
-
-Use this feature for date exploration, personal date records, anniversary pages and calendar interfaces. A calculated historical Hijri date is an estimate, not a verified record of a historical moon-sighting announcement.
-
-### Preview a future date
+Use `date=YYYY-MM-DD` or `date=DD/MM/YYYY`. The supported Gregorian years are `0623`–`9999`.
 
 ```bash
-curl 'https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata&date=2030-04-10'
+curl 'https://salah.qasra.org/calendar?date=1994-04-10'
 ```
 
-This request returns:
+The response has `date.gregorian: "1994-04-10"`, Hijri day `"28"`, month `10` (Shawwal / شوال), and Hijri year `"1414"`. The weekday is Sunday (اتوار in Urdu, الأحد in Arabic). Future dates work the same way. For example, [10 April 2030](https://salah.qasra.org/calendar?date=2030-04-10) returns an estimated date of 6 Dhul-Hijjah 1451 AH.
 
-| Information | Value |
-| --- | --- |
-| Gregorian date | 10 April 2030 |
-| Estimated Hijri date | 6 Dhul-Hijjah 1451 |
-| Hijri month in Urdu | ذو الحجہ |
-| Hijri month in Arabic | ذو الحجة |
-| Weekday | Wednesday / الأربعاء |
+### Convert a Hijri date to Gregorian
 
-This is useful for calendar previews and advance planning. Future Hijri dates remain estimates and can differ from subsequently announced local dates.
-
-### Get today's information
-
-Omit `date` to retrieve today's information in your chosen timezone:
+Use `hijri=YYYY-MM-DD` with the numeric Hijri year, month, and day. For example, Shawwal is month `10`, so 28 Shawwal 1414 is `1414-10-28`.
 
 ```bash
-curl 'https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata'
+curl 'https://salah.qasra.org/calendar?hijri=1414-10-28'
 ```
 
-A website can show today's prayer intervals, Gregorian date, estimated Hijri date and weekday from this one response.
+Read `date.gregorian` for the result, `"1994-04-10"` in this example. Both directions return the [same single-day JSON fields](#response-shapes), including Hijri month and weekday names in English, Urdu, and Arabic.
 
-### Date lookup scope
-
-Supply a valid Gregorian date in `YYYY-MM-DD` or `DD/MM/YYYY` format, within the supported year range `0623`–`9999`. Hijri dates are algorithmic estimates. For a reverse lookup, send a numeric Hijri date to [`/calendar?hijri=1414-10-28`](https://salah.qasra.org/calendar?hijri=1414-10-28). It returns the matching Gregorian date in `date.gregorian`.
+Send one date selector per request. For example, choose either `date` or `hijri`. Invalid or unmatched Hijri dates return HTTP `400`. If you use the optional `offset`, send the same value in both directions to get back to the original date. Hijri dates are calculated estimates and may differ from local moon-sighting dates.
 
 ## Find the weekday for a date
 
-**Find which day of the week a past date fell on, or which weekday a future date will fall on.** Supply a valid Gregorian date using the `date` parameter; the response includes its weekday in English, Urdu and Arabic, alongside prayer times and estimated Hijri date information.
-
-For example, to look up **15 August 1947**:
+Supply a Gregorian date to `/calendar` to get its weekday in English, Urdu, and Arabic. For example, to look up **15 August 1947**:
 
 ```bash
-curl 'https://salah.qasra.org/?latitude=26.4499&longitude=74.6399&timezone=Asia/Kolkata&date=1947-08-15'
+curl 'https://salah.qasra.org/calendar?date=1947-08-15'
 ```
 
 Read these fields in the response:
@@ -121,9 +97,7 @@ Read these fields in the response:
 }
 ```
 
-They are available at `date.hijri.weekday.en`, `date.hijri.weekday.ur` and `date.hijri.weekday.ar`. Despite their location in the response, they describe the **requested Gregorian date**. For a weekday or Hijri-date lookup without coordinates, use `/calendar?date=1947-08-15`. Prayer requests require coordinates.
-
-This makes the API useful for historical date lookups, anniversary features and future calendar planning. Use valid dates in `YYYY-MM-DD` or `DD/MM/YYYY` format. Historical dates are interpreted using the Gregorian calendar; converting dates from other historical calendar systems is outside this feature. Weekday lookup is separate from the estimated Hijri date.
+Read `date.hijri.weekday.en`, `date.hijri.weekday.ur`, and `date.hijri.weekday.ar`. These fields describe the day in `date.gregorian`.
 
 ## Quick start
 
